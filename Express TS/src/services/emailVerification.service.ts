@@ -5,6 +5,7 @@ import { generateSecureToken, hashSecureToken } from "../utils/secureToken.js";
 import * as userRepository from "../repositories/user.repository.js";
 import * as emailVerificationRepository from "../repositories/emailVerification.repository.js";
 import * as emailService from "./email.service.js";
+import { logger } from "../utils/logger.js";
 
 
 /**
@@ -69,8 +70,8 @@ export const sendVerificationEmailFor = async (
   // time to depend on it. A failure is logged WITHOUT the link or token.
   void emailService
     .sendVerificationEmail(user.email, buildVerifyLink(token))
-    .catch((error: Error) => {
-      console.error("Failed to send verification email:", error.message);
+    .catch((error: unknown) => {
+      logger.error({ err: error, event: "email.send_failed", kind: "verification" }, "Failed to send verification email");
     });
 };
 

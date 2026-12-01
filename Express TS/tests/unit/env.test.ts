@@ -24,6 +24,9 @@ const validEnv = (overrides: Record<string, string | undefined> = {}) => ({
   DB_USER: "postgres",
   DB_PASSWORD: "db-password-VALUE-123",
   JWT_SECRET: SECRET,
+  EMAIL_PROVIDER: "brevo",
+  EMAIL_API_KEY: "brevo-api-key-VALUE-000",
+  EMAIL_FROM: "noreply@example.com",
   ...overrides,
 });
 
@@ -262,5 +265,87 @@ describe("parseEnv: deployment settings", () => {
     expect(errorOf(validEnv({ COOKIE_SAMESITE: "maybe" }))).toContain(
       "COOKIE_SAMESITE"
     );
+  });
+});
+
+describe("parseEnv: email settings", () => {
+  it("defaults to the console provider when nothing is set", () => {
+    const env = parseEnv(
+      validEnv({
+        EMAIL_PROVIDER: undefined,
+        EMAIL_API_KEY: undefined,
+        EMAIL_FROM: undefined,
+      })
+    );
+
+    expect(env.email.provider).toBe("console");
+    expect(env.email.fromName).toBe("Express TS API");
+  });
+
+  it("a real provider needs an API key", () => {
+    expect(errorOf(validEnv({ EMAIL_API_KEY: undefined }))).toContain(
+      "EMAIL_API_KEY"
+    );
+  });
+
+  it("a real provider needs a sender address", () => {
+    expect(errorOf(validEnv({ EMAIL_FROM: undefined }))).toContain("EMAIL_FROM");
+  });
+
+  it("rejects a sender address that is not an email", () => {
+    expect(errorOf(validEnv({ EMAIL_FROM: "not-an-email" }))).toContain(
+      "EMAIL_FROM"
+    );
+  });
+
+  it("rejects a sender name with < > or a double quote (it could break the From header)", () => {
+    expect(
+      errorOf(validEnv({ EMAIL_FROM_NAME: "Evil <evil@example.com>" }))
+    ).toContain("EMAIL_FROM_NAME");
+  });
+
+  it("rejects an unknown provider", () => {
+    expect(errorOf(validEnv({ EMAIL_PROVIDER: "carrier-pigeon" }))).toContain(
+      "EMAIL_PROVIDER"
+    );
+  });
+
+  it("production must use a real provider (console would print reset links in the logs)", () => {
+    const message = errorOf(
+      validEnv({
+        NODE_ENV: "production",
+        FRONTEND_URL: "https://myapp.com",
+        EMAIL_PROVIDER: "console",
+      })
+    );
+
+    expect(message).toContain("EMAIL_PROVIDER");
+    expect(message).toContain("production");
+  });
+
+  it("production with a real provider is accepted, and the settings come back frozen", () => {
+    const env = parseEnv(
+      validEnv({ NODE_ENV: "production", FRONTEND_URL: "https://myapp.com" })
+    );
+
+    expect(env.email).toEqual({
+      provider: "brevo",
+      apiKey: "brevo-api-key-VALUE-000",
+      from: "noreply@example.com",
+      fromName: "Express TS API",
+    });
+    expect(Object.isFrozen(env.email)).toBe(true);
+  });
+
+  it("NEVER prints the email API key in an error message", () => {
+    const message = errorOf(
+      validEnv({
+        EMAIL_PROVIDER: "carrier-pigeon",
+        EMAIL_API_KEY: "api-key-VALUE-789",
+      })
+    );
+
+    expect(message).toContain("EMAIL_PROVIDER");
+    expect(message).not.toContain("api-key-VALUE-789");
   });
 });

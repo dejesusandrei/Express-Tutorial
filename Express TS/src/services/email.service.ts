@@ -1,44 +1,30 @@
 import { env } from "../config/env.config.js";
+import { passwordResetEmail, verificationEmail } from "./email/email.templates.js";
+import { sendEmail } from "./email/email.transport.js";
 
 /**
  * ============================================================================
- * EMAIL SERVICE (temporary stub)
+ * EMAIL SERVICE: the only door the rest of the app uses to send email
  * ============================================================================
- * We don't have a real email provider yet (Resend, SendGrid, Nodemailer...).
- * For now, in development we just PRINT the email in the server terminal, so
- * you can copy the link from there. We'll connect a real provider in the
- * email verification lesson.
+ *   email.templates.ts  decides WHAT the email says   (pure text)
+ *   email.transport.ts  decides HOW it travels        (HTTPS to the provider)
+ *   email.service.ts    connects them to your settings (this file)
  *
- * In production this throws on purpose: a stub that silently "sends" nothing
- * would make users wait for emails that never arrive.
+ * The function names and arguments are the same as before, so the verification
+ * and password reset services do not change, and the tests that replace this
+ * whole file with a fake outbox keep working.
+ *
+ * Callers do NOT wait for these functions (fire and forget), so a slow
+ * provider can't make "forgot password" answer slower for real accounts than
+ * for unknown ones. If sending fails, the caller logs it.
  * ============================================================================
  */
-export const sendPasswordResetEmail = async (
-  to: string,
-  resetLink: string
-): Promise<void> => {
-  if (env.nodeEnv === "production") {
-    throw new Error("Email provider is not configured yet");
-  }
-
-  // DEV ONLY: never print reset links in production logs. Anyone who can read
-  // the logs could take over accounts with them.
-  console.log(`[DEV EMAIL] To: ${to}`);
-  console.log(`[DEV EMAIL] Reset link: ${resetLink}`);
-};
-
-// ---------------------------------------------------------------------------
-// Email verification link (same temporary stub rules as above)
-// ---------------------------------------------------------------------------
-export const sendVerificationEmail = async (
+export const sendVerificationEmail = (
   to: string,
   verifyLink: string
-): Promise<void> => {
-  if (env.nodeEnv === "production") {
-    throw new Error("Email provider is not configured yet");
-  }
+): Promise<void> => sendEmail(env.email, { to, ...verificationEmail(verifyLink) });
 
-  // DEV ONLY: never print verification links in production logs.
-  console.log(`[DEV EMAIL] To: ${to}`);
-  console.log(`[DEV EMAIL] Verify link: ${verifyLink}`);
-};
+export const sendPasswordResetEmail = (
+  to: string,
+  resetLink: string
+): Promise<void> => sendEmail(env.email, { to, ...passwordResetEmail(resetLink) });
