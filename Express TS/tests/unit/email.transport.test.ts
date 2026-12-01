@@ -5,7 +5,7 @@ import {
   sendEmail,
   type EmailConfig,
   type EmailMessage,
-} from "../../src/services//email/email.transport.js";
+} from "../../src/services/email/email.transport.js";
 
 /**
  * ============================================================================
