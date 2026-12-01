@@ -97,6 +97,27 @@ const envSchema = z
     //          Kailangan nitong naka-Secure ang cookie at naka-HTTPS.
     // Kapag none ang gamit, ang verifyOrigin ang pangunahing CSRF protection.
     COOKIE_SAMESITE: z.enum(["lax", "strict", "none"]).default("lax"),
+
+    // ---- EMAIL ---------------------------------------------------------
+    // console        : print the email in the terminal. Development and tests
+    //                  only. It is refused in production.
+    // brevo / resend : really send it, through the provider's HTTPS API.
+    EMAIL_PROVIDER: z.enum(["console", "brevo", "resend"]).default("console"),
+
+    // Secret. It is never printed, in errors or in logs.
+    EMAIL_API_KEY: z.string().min(1).optional(),
+
+    // The address the emails come from. Verify it at the provider first.
+    EMAIL_FROM: z.string().email("must be a valid email address").optional(),
+
+    // The sender name people see. No < > " or line breaks: they could break
+    // the From header.
+    EMAIL_FROM_NAME: z
+      .string()
+      .min(1)
+      .max(100)
+      .regex(/^[^<>"\r\n]+$/, "must not contain < > \" or line breaks")
+      .default("Express TS API"),
   })
 
   // Mga validation na nangangailangan ng higit sa isang environment setting.
@@ -123,6 +144,36 @@ const envSchema = z
         message: "can only be 'none' in production (the cookie must be Secure)",
       });
     }
+
+    // A real provider needs its key and its sender address.
+    if (value.EMAIL_PROVIDER !== "console") {
+      if (!value.EMAIL_API_KEY) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["EMAIL_API_KEY"],
+          message: "is required when EMAIL_PROVIDER is not 'console'",
+        });
+      }
+
+      if (!value.EMAIL_FROM) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["EMAIL_FROM"],
+          message: "is required when EMAIL_PROVIDER is not 'console'",
+        });
+      }
+    }
+
+    // "console" only PRINTS emails, including password reset links. In
+    // production that would put secret links in the logs and send nothing.
+    if (value.NODE_ENV === "production" && value.EMAIL_PROVIDER === "console") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_PROVIDER"],
+        message: "must be a real provider in production ('console' only prints emails)",
+      });
+    }
+
   });
 
 export const parseEnv = (raw: Record<string, string | undefined>) => {
@@ -166,6 +217,13 @@ export const parseEnv = (raw: Record<string, string | undefined>) => {
     logLevel: value.LOG_LEVEL,
     trustProxy: value.TRUST_PROXY,
     cookieSameSite: value.COOKIE_SAMESITE,
+
+    email: Object.freeze({
+      provider: value.EMAIL_PROVIDER,
+      apiKey: value.EMAIL_API_KEY,
+      from: value.EMAIL_FROM,
+      fromName: value.EMAIL_FROM_NAME,
+    }),
 
     // Kapag may explicit setting sa .env, iyon ang susundin.
     // Kung wala, enabled ang docs sa development/test at disabled sa production.

@@ -227,3 +227,38 @@ node scripts/smoke-test.mjs https://YOUR-API https://YOUR-FRONTEND
 | Login works but you're logged out on refresh | The cookie isn't being kept: check `COOKIE_SAMESITE`, https, and `credentials: "include"` in the frontend |
 | First request takes about a minute | A free service woke up from sleep. Normal |
 | `/api/docs` is 404 in production | Intended. Set `API_DOCS_ENABLED=true` only on a private staging server |
+
+
+9. Email (real sending)
+
+Verification and password reset emails need a real provider in production.
+
+Why not SMTP (nodemailer)? Free Render web services block outbound SMTP (ports 25, 465, 587) since 26 September 2025. This project sends through the provider's HTTPS API instead, which is not blocked.
+
+Brevo setup (labels in the dashboard change; follow the names, not the exact clicks):
+
+Create an account.
+Add and VERIFY a sender address. Brevo sends a link to that mailbox.
+Create an API key (in the SMTP and API area). Copy it once; keep it secret.
+In Render, set EMAIL_PROVIDER=brevo, EMAIL_API_KEY, EMAIL_FROM (the verified sender) and EMAIL_FROM_NAME.
+
+Order matters. In production the app REFUSES TO START while EMAIL_PROVIDER is console or while the key or sender is missing. Set the variables in Render FIRST, then deploy the new code.
+
+Check it works (there is no frontend page yet, so you use the API):
+
+Register with an address of yours.
+Open the email. The link looks like FRONTEND_URL/verify-email?token=.... The page doesn't exist yet: copy the token value from the link.
+POST /api/auth/verify-email with { "token": "..." } (Postman, with the Origin header).
+Log in.
+
+Deliverability. Mail from a single verified address, without your own domain's SPF and DKIM records, often lands in spam. For real use, buy a domain, add the DNS records the provider shows you, and send from an address on that domain.
+
+Logs to watch: email.send_failed. It shows the provider name and the HTTP status only. Never the key, the address, or the link.
+
+Symptom	Likely cause
+App stops at startup with EMAIL_PROVIDER ... must be a real provider	The variables are not set in Render yet
+email.send_failed, status 401	Wrong or revoked API key
+email.send_failed, status 400	The sender address is not verified, or the address is invalid
+email.send_failed, status 429	Daily or per-second sending limit reached
+email.send_failed without a status	The provider could not be reached (network or 10-second limit)
+Email arrives in spam	No SPF, DKIM, DMARC on your own domain

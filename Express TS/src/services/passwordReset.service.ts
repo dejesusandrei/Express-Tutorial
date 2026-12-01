@@ -11,6 +11,7 @@ import * as passwordResetRepository from "../repositories/passwordReset.reposito
 import * as refreshTokenRepository from "../repositories/refreshToken.repository.js";
 import * as userLockoutRepository from "../repositories/userLockout.repository.js";
 import * as emailService from "./email.service.js";
+import { logger } from "../utils/logger.js";
 
 /**
  * ============================================================================
@@ -74,8 +75,8 @@ export const requestPasswordReset = async (
   // reveal it. A failure is logged WITHOUT the link or token.
   void emailService
     .sendPasswordResetEmail(user.email, buildResetLink(token))
-    .catch((error: Error) => {
-      console.error("Failed to send password reset email:", error.message);
+    .catch((error: unknown) => {
+      logger.error({ err: error, event: "email.send_failed", kind: "password_reset" },"Failed to send password reset email");
     });
 };
 
