@@ -4,6 +4,8 @@ import helmet from "helmet";
 import { env } from "./config/env.config.js";
 import cookieParser from "cookie-parser";
 
+import { logger } from "./utils/logger.js";
+
 
 // Global Middleware
 import requestLogger from "./middleware/requestLogger.js";
