@@ -9,6 +9,8 @@ import { asyncHandler } from "../middleware/asyncHandler.js";
 
 // Schema
 import { CreateUserSchema } from "../schema/user.schema.js";
+import { UserIdSchema } from "../schema/userId.schema.js";
+
 
 const router = Router();
 
@@ -30,6 +32,7 @@ router.get(
   '/:id',
   authMiddleware,
   requireRole('admin'),
+  validate(UserIdSchema, "params"),
   asyncHandler(getUserById)
 );
 
@@ -38,6 +41,7 @@ router.delete(
   '/:id',
   authMiddleware,
   requireRole('admin'),
+  validate(UserIdSchema, "params"),
   asyncHandler(deleteUser)
 );
 

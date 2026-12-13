@@ -1,0 +1,27 @@
+
+# Dependabot configuration version
+version: 2
+
+updates:
+  # Check npm packages ng Express TS project every week.
+  # Nasa subfolder ang project kaya "/Express TS" ang directory.
+  - package-ecosystem: "npm"
+    directory: "/Express TS"
+    schedule:
+      interval: "weekly"
+
+    # Maximum na 5 open update PRs at a time.
+    open-pull-requests-limit: 5
+
+    groups:
+      # Pagsamahin ang development dependencies sa isang PR
+      # para hindi masyadong maraming individual PRs.
+      dev-tools:
+        dependency-type: "development"
+
+  # Check naman ang versions ng GitHub Actions
+  # tulad ng checkout at setup-node.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
