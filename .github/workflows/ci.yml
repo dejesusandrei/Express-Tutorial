@@ -52,7 +52,7 @@ jobs:
 
     steps:
       # Kinukuha ang latest code mula sa GitHub repository.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Ini-install ang Node.js at sini-set up ang npm cache.
       - uses: actions/setup-node@v4
