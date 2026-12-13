@@ -45,25 +45,31 @@ export const getUserById = async (
 // DELETE
 export const deleteUser = async (
   req: Request,
-  res: Response<ApiResult<{ user: Omit<User, "password_hash">}>>
+  res: Response<ApiResult<{ user: Omit<User, "password_hash"> }>>
 ) => {
+  const actingUserId = req.user?.userId;
+
+  if (!actingUserId) {
+    throw new AppError("Authentication required", 401, "AUTH_REQUIRED");
+  }
+
   const { id } = req.params;
 
   if (typeof id !== "string") {
     throw new AppError("Invalid user id", 400, "INVALID_USER_ID");
   }
 
-  const user = await userService.deleteUser(id);
+  const user = await userService.deleteUser(id, actingUserId);   // ← may ikalawang argumento na
 
   const { password_hash, ...safeUser } = user;
 
-  res.status(200).json({
-    success: true,
-    data: {
+  res.status(200).json({ 
+    success: true, 
+    data: { 
       user: safeUser
-    }
+    } 
   });
-}
+};
 
 
 export const getCurrentUser = async (
